@@ -6,7 +6,7 @@ endorsed by the module's makers.
 
 **Status, plainly:**
 * Built and tested on Linux with the tests listed below. See the bottom of this file for the macOS build result.
-* **Not yet loaded in Logic. Not yet listened to. Nobody has compared it with the hardware.** The tests check that the model does what the *drawing* says
+* **Loaded in Logic and listened to by the owner (14 Oct 2026, builds 1-5):** "reasonably ok"; the Smooth resonance taper is "much better sounding"; the Side Chain menu is there from build 5. Builds 6 and 7 (Envelope FM, bipolar FM amount, lower CPU, the filter-shape curve) have not yet been reported on. **Nobody has compared it with the hardware.** The tests check that the model does what the *drawing* says
   it should (gain, slopes, where it self-oscillates). They cannot say whether it sounds like the real module. That is for Bryn to judge by ear.
 
 ## What it models
