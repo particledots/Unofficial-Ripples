@@ -43,6 +43,10 @@ for C in "${COMPONENTS[@]}"; do
     FAILED=1
   fi
 done
+if [ -d "$DEST/Kawanami.component" ]; then
+  rm -rf "$OLDDIR/Unofficial Ripples.component"
+  sudo rm -rf "$DEST/Unofficial Ripples.component"
+fi
 killall -9 AudioComponentRegistrar 2>/dev/null
 
 echo

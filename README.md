@@ -1,12 +1,13 @@
-# Unofficial Ripples — AU / VST3 (experiment)
+# Kawanami (was "Unofficial Ripples") — AU / VST3 (experiment)
 
 A software model of the **original (2019) Ripples filter circuit**, built from its published schematic (`ripples_v40`). There is no firmware in the
 hardware, so this is not a port of code: it is a model of the circuit, written from the drawing. Not a Mutable Instruments product, and not made or
 endorsed by the module's makers.
 
 **Status, plainly:**
-* Built and tested on Linux with the tests listed below. See the bottom of this file for the macOS build result.
-* **Loaded in Logic and listened to by the owner (14 Oct 2026, builds 1-5):** "reasonably ok"; the Smooth resonance taper is "much better sounding"; the Side Chain menu is there from build 5. Builds 6 and 7 (Envelope FM, bipolar FM amount, lower CPU, the filter-shape curve) have not yet been reported on. **Nobody has compared it with the hardware.** The tests check that the model does what the *drawing* says
+* **0.8.0: new name and new panel.** Renamed from "Unofficial Ripples" to **Kawanami**. Only the name shown and the panel changed: the filter, every control (id, order, range, default), the plug-in codes (effect `aufx` / `URpa` / `Ptdt`) and the saved-project format are as in 0.7.0, so projects saved with Unofficial Ripples find the plug-in under the new name. See `CHANGELOG.md`.
+* Built and checked on the build machines (the model tests, the whole-plug-in test, and RipplesCheck, a host-less check of the control list, saved projects and the panel). **0.8.0 has not yet been reported on from Logic.**
+* **Loaded in Logic and listened to by the owner (builds 1-7):** build 7 (0.7.0) was confirmed on both Macs on 29 Nov 2026 (CPU under 10%); earlier (14 Oct, builds 1-5) "reasonably ok", the Smooth resonance taper "much better sounding", the Side Chain menu there from build 5. **Nobody has compared it with the hardware.** The tests check that the model does what the *drawing* says
   it should (gain, slopes, where it self-oscillates). They cannot say whether it sounds like the real module. That is for Bryn to judge by ear.
 
 ## What it models
@@ -45,7 +46,22 @@ endorsed by the module's makers.
 | VCA level | 0–1, only for the "LP4 through VCA" output |
 | Input gain, Output gain | ±24 dB |
 
-The panel is a custom one (knobs, four output buttons, and a curve showing the filter's shape at the current Frequency / Resonance / taper / Output settings). The curve is small-signal maths from the same circuit equations (checked against the model in the tests, within about 1.4%); it is not a measurement of the real module, it does not include Input / Output gain or FM, and near self-oscillation the real filter bends away from it. Every control is an ordinary parameter, so all of them can be automated in Logic.
+## The panel (0.8.0)
+
+Black with gold hairlines, in framed sections (the look of the Anamnesis plugin): **RESPONSE** (the curve), **IN** (IN GAIN), **FILTER** (FREQUENCY, RESONANCE, TAPER: Smooth / As drawn),
+**OUTPUTS** (LP2, LP4, BP2, LP4 > VCA, and VCA LEVEL), **OUT** (OUT GAIN), **FM** (FM AMOUNT and SOURCE: Sidechain / Own input / Envelope) and **ENVELOPE** (ATTACK, DECAY).
+Cream knob caps sit inside gold range arcs. Blue lamps are the only colour and mean "chosen". The window is 760 x 516 (one size).
+
+Gold flow lines show how it works: audio runs IN, FILTER, OUTPUTS, OUT; the FREQUENCY line runs up to the dashed Frequency marker on the curve (its end slides with the knob);
+FM AMOUNT runs into FREQUENCY (the FM moves the frequency); and a dotted line joins the ENVELOPE source to the ENVELOPE section, because ATTACK and DECAY only matter for that source.
+A knob that does nothing at the moment is dimmed (VCA LEVEL unless the output is LP4 > VCA; ATTACK and DECAY unless the source is Envelope). It can still be used and automated.
+
+The curve shows the filter's shape at the current Frequency / Resonance / Taper / Output (and VCA level). It is small-signal maths from the same circuit equations (checked against the model in the tests, within about 1.4%);
+it is not a measurement of the real module, it does not include Input / Output gain or FM, and near self-oscillation the real filter bends away from it.
+Every control is an ordinary parameter, so all of them can be automated in Logic; moving things on the panel does not touch the control list.
+
+**Drawing:** the fixed artwork is drawn once into a stored picture; 30 times a second the panel looks at the controls and, only when something changed, redraws the curve, the moving end of the Frequency line, the value texts and the dimming.
+The title is in Marcellus, the other text in Space Grotesk (both built in, open licences in `fonts/`).
 
 ## Resonance taper: Smooth vs As drawn
 
@@ -63,9 +79,9 @@ The original has no FM jack. It has a CV input with a level knob that moves the 
 
 The signal moves the frequency of all four stages exponentially, in octaves (like the hardware's 1 V/oct summing). FM AMOUNT 100% = 5 octaves for a full-scale signal. Positive = higher. A stereo sidechain is averaged to mono.
 The FM signal is delayed to line up with the audio it belongs to. **Guesses:** the scale and the plain linear sum in octaves; the hardware's CV attenuator and exponential converter were not modelled in detail.
-**Logic remembers what a plug-in offered the first time it saw it.** Build 4 (0.4.0) still showed no Side Chain menu in Logic after a rescan, while Blades (first install) did, so from build 5 (0.5.0) the plug-in has a new internal ID (`URpa`) and Logic sees it as a new plug-in. Delete the older Unofficial Ripples (`.component` in ~/Library/Audio/Plug-Ins/Components and `.vst3` in ~/Library/Audio/Plug-Ins/VST3) before installing it, and re-add the plug-in to any project that used the old one.
-Each build that changes the plug-in's inputs raises the version too. Each build that changes the plug-in's inputs raises the version (this one is 0.5.0). If the Side Chain menu is missing: Logic Pro > Settings > Plug-in Manager, select Unofficial Ripples, click **Reset & Rescan Selection**.
-A test of the whole plug-in (`tools/proc_test.cpp`, run in the build) feeds a sidechain and checks that Sidechain, Own input and Envelope each change the sound, that a silent or missing sidechain changes nothing, and that a negative amount closes the filter. Not yet tried in Logic: the sidechain and Own input (Bryn reported the sidechain FM did nothing in build 5; this build adds the check above), and the Envelope source.
+**Logic remembers what a plug-in offered the first time it saw it.** Build 4 (0.4.0) still showed no Side Chain menu in Logic after a rescan, while Blades (first install) did, so from build 5 (0.5.0) the plug-in has a new internal ID (`URpa`) and Logic sees it as a new plug-in. Delete the older Unofficial Ripples (`.component` in ~/Library/Audio/Plug-Ins/Components and `.vst3` in ~/Library/Audio/Plug-Ins/VST3) before installing Kawanami (same identity, new name); the easy installer deletes the old `.component` for you.
+Each build that changes the plug-in's inputs raises the version too. If the Side Chain menu is missing: Logic Pro > Settings > Plug-in Manager, select Kawanami, click **Reset & Rescan Selection**.
+A test of the whole plug-in (`tools/proc_test.cpp`, run in the build) feeds a sidechain and checks that Sidechain, Own input and Envelope each change the sound, that a silent or missing sidechain changes nothing, and that a negative amount closes the filter. The FM sources were confirmed in Logic on 29 Nov 2026 only as part of "build 7 works"; no detail is recorded for the Envelope sound.
 
 ## Tests
 
@@ -78,9 +94,17 @@ no rail clipping, wrong Q scale, wrong state update, no fade on output change, F
 
 CPU on the Linux test machine: about 6% of one core for a stereo instance at 48 kHz (not measured on a Mac).
 
+## RipplesCheck (host-less check of the plugin layer and panel)
+
+`check/Check.cpp` (127 checks, run on every push on Linux, no Logic or host needed): the control list is exactly the one of 0.7.0 (golden file `check/golden/layout-0.7.0.txt`, written from the 0.7.0 code); a project saved by 0.7.0
+(`state-0.7.0.xml`) loads with every control as saved, also into an open panel; the panel opens at 760 x 516; "KAWANAMI" fits its title area, measured and in the drawn pixels at 100%, 150% and 200%;
+every control is on the panel and live; every text fits its place (measured; the smallest margin is printed); nothing is drawn outside the frames or cut off; clicks reach every row of every list and every knob drives its control;
+the Frequency line ends in its node at the marker for several frequencies; the curve is lit where the maths puts it; dimmed controls look dimmed and can still be used; and the 30-times-a-second update is much lighter than drawing the whole panel.
+It also writes pictures of the panel (uploaded as `panel-pictures` in the run).
+
 ## Build
 
-GitHub Actions, macOS runner, universal (arm64 + x86_64), minimum macOS 11. Download the **Unofficial-Ripples-macOS** artifact from the latest passing run, then follow `INSTALL.txt` inside.
+GitHub Actions, macOS runner, universal (arm64 + x86_64), minimum macOS 11. Download the **Kawanami-macOS** artifact from the latest passing run, then follow `INSTALL.txt` inside.
 Run the tests yourself: `c++ -std=c++17 -O2 -Isrc tests/ripples_test.cpp -o ripples_test && ./ripples_test`.
 
 ## Licence and credit

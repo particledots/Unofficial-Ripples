@@ -1,52 +1,77 @@
+// The Kawanami panel. Laid out at 760 x 516 units in the Anamnesis "gold sections" look (one size, no zoom).
+//
+// Drawing is split in two so the panel stays light to draw:
+//   - the fixed artwork (frames, titles, labels, knob arcs, the fixed parts of the flow lines, the curve's grid) is a
+//     child component drawn once into a stored picture (redrawn only when the window opens);
+//   - 30 times a second the panel looks at the controls, and only when something changed it redraws the live areas:
+//     the filter-shape curve with its frequency marker, the moving end of the Frequency flow line, the value texts and
+//     the dimming of the controls that do nothing at the moment.
+
 #pragma once
+
 #include <juce_audio_utils/juce_audio_utils.h>
 #include "PluginProcessor.h"
+#include "Controls.h"
 
-// A plain, original look: dark panel, round knobs with a value arc, four buttons for the output.
-class RipplesLook : public juce::LookAndFeel_V4 {
+class RipplesPanel : public juce::Component, private juce::Timer
+{
 public:
-    RipplesLook();
-    void drawRotarySlider(juce::Graphics&, int x, int y, int w, int h, float pos, float startAngle, float endAngle, juce::Slider&) override;
-    void drawButtonBackground(juce::Graphics&, juce::Button&, const juce::Colour&, bool highlighted, bool down) override;
-    juce::Font getTextButtonFont(juce::TextButton&, int) override { return juce::FontOptions(14.0f, juce::Font::bold); }
-    static juce::Colour bg()     { return juce::Colour(0xff1c1f24); }
-    static juce::Colour panel()  { return juce::Colour(0xff262a31); }
-    static juce::Colour accent() { return juce::Colour(0xffe8a33d); }
-    static juce::Colour text()   { return juce::Colour(0xffe6e8eb); }
-    static juce::Colour dim()    { return juce::Colour(0xff8b929c); }
-};
+    explicit RipplesPanel (UnofficialRipplesProcessor&);
+    ~RipplesPanel() override;
 
-class RipplesEditor : public juce::AudioProcessorEditor, private juce::Timer {
-public:
-    explicit RipplesEditor(UnofficialRipplesProcessor&);
-    ~RipplesEditor() override;
-    void paint(juce::Graphics&) override;
-    void resized() override;
+    void paintOverChildren (juce::Graphics&) override;
+
+    // For the check program
+    juce::Component& getBackdrop() { return backdrop; }
+    static juce::Array<juce::Rectangle<int>> liveAreas();
+    void refresh() { update (true); }
+    const juce::String& getValueText (int knobIndex) const { return valueText[knobIndex]; }
+    bool isDimmed (const juce::String& id) const;
+
+    // The panel's texts and the room each has (panel units): used by the panel and by the check program.
+    struct FitItem { juce::String what, text; juce::Font font; float room; };
+    static std::vector<FitItem> fitItems();
+
+    static constexpr int numKnobs = 8;
+    static const char* knobId (int i);
 
 private:
-    void timerCallback() override;
-    void drawCurve(juce::Graphics&, juce::Rectangle<int>) const;
-    double param(const char* id) const { return (double) *proc.apvts.getRawParameterValue(id); }
-    juce::Rectangle<int> curveArea;
-    double lastSig = -1.0;
-    struct Knob {
-        juce::Slider slider;
-        juce::Label label;
-        std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> attach;
+    struct Backdrop : public juce::Component
+    {
+        explicit Backdrop (RipplesPanel& p) : owner (p) {}
+        void paint (juce::Graphics& g) override { owner.paintBackdrop (g); }
+        RipplesPanel& owner;
     };
-    void addKnob(Knob&, const juce::String& id, const juce::String& name, bool small = false);
+
+    void timerCallback() override { update (false); }
+    void update (bool force);
+    AnmKnob& knob (const char* id, float cx, float cy, std::function<juce::String (double)> text,
+                   std::function<double (const juce::String&)> parse = nullptr);
+    AnmSegments& segs (const char* id, juce::StringArray labels, juce::Rectangle<int> r);
+    void paintBackdrop (juce::Graphics&);
+    void paintCurve (juce::Graphics&);
+    void paintFrequencyLine (juce::Graphics&);
+    float markerX() const;
 
     UnofficialRipplesProcessor& proc;
-    RipplesLook look;
-    Knob freq, reso, fm, vca, inGain, outGain, fmAtk, fmDec;
-    juce::TextButton outButtons[4];
-    juce::TextButton fmButtons[3];
-    std::unique_ptr<juce::ParameterAttachment> fmAttach;
-    juce::Label fmLabel;
-    juce::TextButton taperButtons[2];
-    std::unique_ptr<juce::ParameterAttachment> taperAttach;
-    juce::Label taperLabel;
-    std::unique_ptr<juce::ParameterAttachment> outAttach;
-    juce::Label hint;
-    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(RipplesEditor)
+    AnmLookAndFeel lnf;
+    Backdrop backdrop { *this };
+    std::vector<std::unique_ptr<AnmKnob>> knobs;
+    std::vector<std::unique_ptr<AnmSegments>> segments;
+    juce::String valueText[numKnobs];
+    bool dimVca = false, dimEnvelope = false;
+    juce::String lastSignature;
+};
+
+class RipplesEditor : public juce::AudioProcessorEditor
+{
+public:
+    explicit RipplesEditor (UnofficialRipplesProcessor&);
+    void paint (juce::Graphics&) override;
+    void resized() override;
+    RipplesPanel& getPanel() { return panel; }
+
+private:
+    RipplesPanel panel;
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (RipplesEditor)
 };

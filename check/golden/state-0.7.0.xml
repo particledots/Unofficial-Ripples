@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<STATE>
+  <PARAM id="fm" value="-0.4199999570846558"/>
+  <PARAM id="fmatk" value="16.99999618530273"/>
+  <PARAM id="fmdec" value="420.0"/>
+  <PARAM id="fmsrc" value="2.0"/>
+  <PARAM id="freq" value="3332.999755859375"/>
+  <PARAM id="ingain" value="-7.0"/>
+  <PARAM id="outgain" value="5.0"/>
+  <PARAM id="output" value="3.0"/>
+  <PARAM id="reso" value="0.7099999785423279"/>
+  <PARAM id="taper" value="1.0"/>
+  <PARAM id="vca" value="0.7699999809265137"/>
+</STATE>

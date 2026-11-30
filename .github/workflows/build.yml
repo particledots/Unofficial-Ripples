@@ -46,6 +46,19 @@ jobs:
       - name: Build AU + VST3
         run: cmake --build build --target UnofficialRipples_AU UnofficialRipples_VST3 -j4
 
+      - name: "Check the plug-in identity (must not change; saved projects find the plug-in by it)"
+        run: |
+          P=build/UnofficialRipples_artefacts/Release/AU/Kawanami.component/Contents/Info.plist
+          [ -f "$P" ] || { echo "::error::AU bundle Kawanami.component not found"; ls build/UnofficialRipples_artefacts/Release/AU; exit 1; }
+          get() { /usr/libexec/PlistBuddy -c "Print :AudioComponents:0:$1" "$P"; }
+          ok=0
+          [ "$(get type)" = "aufx" ] || { echo "::error::AU type is $(get type), expected aufx"; ok=1; }
+          [ "$(get subtype)" = "URpa" ] || { echo "::error::AU subtype is $(get subtype), expected URpa"; ok=1; }
+          [ "$(get manufacturer)" = "Ptdt" ] || { echo "::error::AU manufacturer is $(get manufacturer), expected Ptdt"; ok=1; }
+          [ "$(get name)" = "particledots: Kawanami" ] || { echo "::error::AU name is $(get name), expected particledots: Kawanami"; ok=1; }
+          echo "AU identity: $(get type) $(get subtype) $(get manufacturer) / $(get name)"
+          exit $ok
+
       - name: Ad-hoc sign (lets Apple silicon load an unsigned build)
         run: |
           for b in build/UnofficialRipples_artefacts/Release/AU/*.component build/UnofficialRipples_artefacts/Release/VST3/*.vst3; do
@@ -62,30 +75,68 @@ jobs:
           # Show the minimum macOS version baked into each slice (should say 11.0):
           for a in arm64 x86_64; do echo "== $a"; lipo -thin $a dist/*.component/Contents/MacOS/* -output /tmp/slice_$a; otool -l /tmp/slice_$a | grep -A4 -E "LC_BUILD_VERSION|LC_VERSION_MIN" | grep -E "minos|version"; done
           cat > dist/INSTALL.txt <<'TXT'
+          KAWANAMI (was "Unofficial Ripples"; same filter inside, new name and a new panel)
           1. Unzip.
-          2. Open Terminal and run:   xattr -dr com.apple.quarantine ~/Downloads/Unofficial-Ripples-macOS/*
+          2. FIRST delete the old copies, because the old and new share the same plug-in identity and Logic would
+             otherwise get confused:
+               ~/Library/Audio/Plug-Ins/Components/Unofficial Ripples.component
+               ~/Library/Audio/Plug-Ins/VST3/Unofficial Ripples.vst3
+             (also in /Library/Audio/Plug-Ins/... if you ever put them there)
+             The easy installer in step 6 deletes the old .component for you.
+          3. Open Terminal and run:   xattr -dr com.apple.quarantine ~/Downloads/Kawanami-macOS/*
              (adjust the path if you unzipped elsewhere; this clears the "downloaded from internet" block)
-          2b. If you have an older Unofficial Ripples, delete it first (the .component in ~/Library/Audio/Plug-Ins/Components and the .vst3 in ~/Library/Audio/Plug-Ins/VST3).
-             This build has a new internal ID so that Logic reads its Side Chain input as a new plug-in; old projects need the plug-in added again.
-          3. Copy "Unofficial Ripples.component" to  ~/Library/Audio/Plug-Ins/Components/
-             Copy "Unofficial Ripples.vst3"       to  ~/Library/Audio/Plug-Ins/VST3/
-          4. In Logic: Settings > Plug-in Manager > rescan. Look for "particledots: Unofficial Ripples"
+          4. Copy "Kawanami.component" to  ~/Library/Audio/Plug-Ins/Components/
+             Copy "Kawanami.vst3"       to  ~/Library/Audio/Plug-Ins/VST3/
+          5. In Logic: Settings > Plug-in Manager > rescan. Look for "particledots: Kawanami"
              (it is a normal audio effect; put it on an audio or instrument track).
-          5. Controls: FREQUENCY (each of the four stages' pole frequency), RESONANCE (it self-oscillates above about 75%),
-             OUTPUT (LP2, LP4, BP2, or LP4 through the VCA), VCA LEVEL (only used by that last output), INPUT GAIN, OUTPUT GAIN.
-             RESONANCE TAPER: Smooth (default) or As drawn (self-oscillates at 75%).
-             FM: FM AMOUNT sets how much; FM SOURCE picks Sidechain (a track routed to the plug-in's Side Chain menu) or Own input.
+             Projects that used Unofficial Ripples find it under the new name.
+          Controls: FREQUENCY (each of the four stages' pole frequency), RESONANCE (it self-oscillates above about 75%),
+             OUTPUTS (LP2, LP4, BP2, or LP4 through the VCA), VCA LEVEL (only used by that last output), IN GAIN, OUT GAIN.
+             TAPER: Smooth (default) or As drawn (self-oscillates at 75%).
+             FM: FM AMOUNT sets how much; SOURCE picks Sidechain (a track routed to the plug-in's Side Chain menu in Logic),
+             Own input, or Envelope (shaped by ATTACK and DECAY). Dimmed knobs do nothing at the moment but can still be used.
              If Logic still shows an older version (or no Side Chain menu): Settings > Plug-in Manager > select it > Reset & Rescan Selection.
              The plug-in reports about 31 samples of delay to Logic (its oversampling filters).
           TXT
-          # Easy installer for Logic (double-click; same file in every Unofficial plugin)
+          # Easy installer for Logic (double-click)
           cp tools/install/Install-Unofficial-Plugin.command dist/
           chmod +x dist/Install-Unofficial-Plugin.command
           if [ -f dist/INSTALL.txt ]; then printf '\nEASY INSTALL (Logic, Audio Unit): double-click Install-Unofficial-Plugin.command in this folder. It asks for your Mac password once.\n' >> dist/INSTALL.txt; fi
           [ -x dist/Install-Unofficial-Plugin.command ] || { echo "::error::PACKAGE missing Install-Unofficial-Plugin.command"; exit 1; }
-          ditto -c -k --keepParent dist Unofficial-Ripples-macOS.zip
+          ditto -c -k --keepParent dist Kawanami-macOS.zip
 
       - uses: actions/upload-artifact@v4
         with:
-          name: Unofficial-Ripples-macOS
-          path: Unofficial-Ripples-macOS.zip
+          name: Kawanami-macOS
+          path: Kawanami-macOS.zip
+
+  # The panel and the plug-in layer without a host (control list, saved projects, panel fit, title pixels, drawing cost).
+  # Also writes pictures of the panel. Runs on Linux because it needs no Mac.
+  plugin-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libx11-dev libxrandr-dev libxinerama-dev libxcursor-dev libxext-dev libfreetype-dev libfontconfig1-dev libgl1-mesa-dev
+      - name: Configure
+        run: cmake -S . -B check-build -DCMAKE_BUILD_TYPE=Release -DRIPPLES_BUILD_PLUGIN=OFF -DRIPPLES_BUILD_CHECK=ON
+      - name: Build RipplesCheck
+        run: cmake --build check-build --target RipplesCheck -j4
+      - name: Run RipplesCheck
+        shell: bash {0}
+        run: |
+          CHK=$(find check-build -name RipplesCheck -type f | head -1)
+          "$CHK" > check.log 2>&1; rc=$?; cat check.log
+          if [ $rc -ne 0 ]; then grep -n "FAIL" check.log | head -15 | while IFS= read -r l; do echo "::error::RipplesCheck: $l"; done; fi
+          exit $rc
+      - name: Panel pictures
+        run: |
+          CHK=$(find check-build -name RipplesCheck -type f | head -1)
+          "$CHK" --snapshot panel-pictures
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: panel-pictures
+          path: panel-pictures
