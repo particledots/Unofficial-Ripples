@@ -9,7 +9,7 @@
   The long help paragraph of the old panel moved into the README.
 - The panel's fixed artwork is a stored picture; 30 times a second only the live areas are redrawn, and only when something changed.
 - Added RipplesCheck (host-less check of control list, saved projects, panel fit, title pixels, drawing cost) and panel pictures to the build workflow; added an AU identity check to the macOS build.
-- Status: checks pass on the build machines (127 RipplesCheck checks, 1,536 model checks, 30 whole-plug-in checks). Not yet reported on from Logic.
+- Status: checks pass on the build machines (127 RipplesCheck checks, 1,536 model checks, 30 whole-plug-in checks). Confirmed by the owner in Logic on both Macs (M4 Mac mini and Intel Mac) on 30 Nov 2026: "everything works", shows under the new name. Old projects not separately reported.
 
 ## 0.7.0
 - Filter-shape curve on the panel (response formula checked against the model).
